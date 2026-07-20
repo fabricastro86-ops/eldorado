@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eldorado Seller Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0a;--card:#141414;--card2:#1a1a1a;--hover:#1f1f1f;
+  --border:#262626;--border2:#333;
+  --accent:#fff;--accent-dim:#ccc;--accent-glow:rgba(255,255,255,0.06);
+  --green:#22c55e;--green-bg:rgba(34,197,94,0.1);
+  --red:#ef4444;--red-bg:rgba(239,68,68,0.1);
+  --orange:#f59e0b;--orange-bg:rgba(245,158,11,0.1);
+  --text:#fafafa;--text2:#a1a1aa;--text3:#52525b;
+  --radius:6px;--shadow:0 2px 16px rgba(0,0,0,0.4)
+}
+body{font-family:'Inter','SF Pro','Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+a{color:var(--text2);text-decoration:none}a:hover{color:var(--text)}
+code{background:var(--card2);padding:2px 5px;border-radius:3px;font-size:10px;color:var(--text2)}
+
+#loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.login-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:32px;width:100%;max-width:440px}
+.login-card h1{font-size:22px;margin-bottom:4px;color:var(--text);font-weight:600;letter-spacing:-0.5px}
+.login-card p.sub{color:var(--text3);margin-bottom:20px;font-size:12px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:5px}
+.field input,.field textarea{width:100%;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:12px;font-family:monospace;outline:none;transition:border .2s}
+.field textarea{resize:vertical;min-height:50px}
+.field input:focus,.field textarea:focus{border-color:var(--text3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;gap:6px}
+.btn-w{background:var(--text);color:var(--bg);width:100%}.btn-w:hover{background:var(--text2)}
+.btn-w:disabled{opacity:0.3;cursor:not-allowed}
+.err{color:var(--red);font-size:11px;margin-top:6px;min-height:16px}
+.help{margin-top:14px;font-size:10px;color:var(--text3);line-height:1.7;background:var(--bg);padding:12px;border-radius:var(--radius);border:1px solid var(--border)}
+.help b{color:var(--text2)}
+
+#dashboard{display:none}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar h2{font-size:14px;font-weight:600;color:var(--text);letter-spacing:-0.3px}
+.topbar-r{display:flex;gap:6px;align-items:center}
+.badge-count{background:var(--card2);color:var(--text2);padding:3px 8px;border-radius:10px;font-size:10px;font-weight:600;border:1px solid var(--border)}
+.btn-sm{padding:6px 12px;font-size:10px;font-weight:600;border-radius:var(--radius);border:1px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;transition:all .15s}
+.btn-sm:hover{border-color:var(--text3);color:var(--text)}
+.btn-sm.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+
+.main{padding:16px 20px;max-width:1500px;margin:0 auto}
+
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.stat .lbl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:3px}
+.stat .val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
+.stat .val.g{color:var(--green)}.stat .val.o{color:var(--orange)}.stat .val.r{color:var(--red)}
+
+.ctrls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.search{flex:1;min-width:180px;position:relative}
+.search input{width:100%;padding:8px 10px 8px 32px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:11px;outline:none;transition:border .2s}
+.search input:focus{border-color:var(--text3)}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--text3)}
+.sel{padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:11px;outline:none;cursor:pointer}
+.sel:focus{border-color:var(--text3)}
+
+.bulk{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.bulk.show{display:flex}
+.bulk .lbl{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.bulk-inp{width:80px;padding:6px 7px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:11px;outline:none;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.bulk-inp:focus{border-color:var(--text3)}
+
+.tbl-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--card2)}
+th{padding:10px 10px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;transition:color .2s}
+th:hover{color:var(--text)}
+td{padding:8px 10px;border-top:1px solid var(--border);font-size:11px;vertical-align:middle}
+tr{transition:background .12s}tr:hover{background:var(--hover)}
+
+.of-title{font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:12px}
+.price-w{display:flex;align-items:center;gap:4px}
+.price-inp{width:74px;padding:4px 6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:11px;font-weight:600;outline:none;text-align:right;font-variant-numeric:tabular-nums;transition:border .15s}
+.price-inp:focus{border-color:var(--text3)}.price-inp.dirty{border-color:var(--orange)}
+.cur{font-size:9px;color:var(--text3)}
+
+.btn-act{padding:3px 7px;font-size:9px;font-weight:600;border-radius:4px;border:none;cursor:pointer;transition:all .12s}
+.btn-save{background:var(--text);color:var(--bg)}.btn-save:hover{background:var(--text2)}
+.btn-save:disabled{opacity:0.3;cursor:not-allowed}.btn-save.done{background:var(--green);color:#000}
+.btn-comp{background:var(--card2);color:var(--text2);border:1px solid var(--border);margin-left:3px}.btn-comp:hover{background:var(--border);color:var(--text)}
+.btn-pause{background:var(--orange-bg);color:var(--orange);border:1px solid rgba(245,158,11,0.2);margin-left:3px}.btn-pause:hover{background:var(--orange);color:#000}
+.btn-resume{background:var(--green-bg);color:var(--green);border:1px solid rgba(34,197,94,0.2);margin-left:3px}.btn-resume:hover{background:var(--green);color:#000}
+
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.3px}
+.b-active{background:var(--green-bg);color:var(--green)}
+.b-paused{background:var(--orange-bg);color:var(--orange)}
+.b-closed{background:var(--red-bg);color:var(--red)}
+.b-offline{background:rgba(82,82,91,0.15);color:var(--text3)}
+
+.qty{font-variant-numeric:tabular-nums;font-size:10px;color:var(--text2)}
+.del{font-size:10px;color:var(--text3)}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:12px;width:100%;max-width:680px;max-height:80vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:13px;font-weight:600;color:var(--text)}
+.modal-close{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px}.modal-close:hover{color:var(--text)}
+.modal-body{padding:14px 18px;overflow-y:auto;flex:1}
+.modal-body .info{font-size:10px;color:var(--text3);margin-bottom:10px;line-height:1.6}
+.comp-list{display:flex;flex-direction:column;gap:6px}
+.comp-item{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:center;gap:10px;transition:border .15s}
+.comp-item:hover{border-color:var(--border2)}
+.comp-item.mine{border-color:var(--text3);background:var(--accent-glow)}
+.comp-item.mine .comp-label{display:inline-block}
+.comp-rank{font-size:16px;font-weight:700;color:var(--text3);min-width:24px;text-align:center}
+.comp-info{flex:1;min-width:0}
+.comp-title{font-size:11px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comp-seller{font-size:9px;color:var(--text3);margin-top:2px}
+.comp-price{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
+.comp-price.cheaper{color:var(--green)}.comp-price.expensive{color:var(--red)}.comp-price.same{color:var(--text2)}
+.comp-label{display:none;background:var(--text);color:var(--bg);padding:1px 5px;border-radius:3px;font-size:8px;font-weight:700;text-transform:uppercase;margin-left:5px}
+.comp-qty{font-size:9px;color:var(--text3);text-align:center;min-width:40px}
+.comp-loading{display:flex;align-items:center;justify-content:center;padding:30px;gap:8px;color:var(--text3);font-size:11px}
+.spinner{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--text3);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.undercut-bar{margin-top:12px;padding:10px 14px;background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.undercut-bar .lbl{font-size:10px;color:var(--text3);font-weight:600}
+.btn-undercut{padding:6px 12px;font-size:10px;font-weight:700;border-radius:var(--radius);border:none;cursor:pointer;background:var(--green);color:#000;transition:all .15s}
+.btn-undercut:hover{opacity:0.8}
+.btn-undercut:disabled{opacity:0.3;cursor:not-allowed}
+
+.toast{position:fixed;bottom:16px;right:16px;padding:10px 16px;border-radius:var(--radius);font-size:11px;font-weight:500;z-index:9999;transform:translateY(60px);opacity:0;transition:all .25s}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:var(--green);color:#000}.toast.error{background:var(--red);color:#fff}.toast.info{background:var(--text);color:var(--bg)}
+
+.empty{text-align:center;padding:40px 16px;color:var(--text3)}.empty h3{color:var(--text2);margin-bottom:3px;font-size:13px}
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;gap:8px;color:var(--text3);font-size:11px}
+
+@media(max-width:900px){
+.stats{grid-template-columns:repeat(3,1fr)}
+.ctrls{flex-direction:column}.search{min-width:100%}
+.main{padding:10px}
+th,td{padding:6px 5px;font-size:10px}
+.price-inp{width:60px}
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+<div class="login-card">
+<h1>Eldorado Dashboard</h1>
+<p class="sub">Paste your cookies to connect</p>
+<div class="field">
+<label>__Host-EldoradoIdToken</label>
+<textarea id="loginToken" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6..." rows="3"></textarea>
+</div>
+<div class="field">
+<label>__Host-XSRF-TOKEN</label>
+<input type="text" id="loginXsrf" placeholder="token value (optional)">
+</div>
+<button class="btn btn-w" id="loginBtn" onclick="doLogin()">Connect</button>
+<div class="err" id="loginError"></div>
+<div class="help">
+<b>How to get cookies:</b><br>
+1. Login to <a href="https://eldorado.gg" target="_blank">eldorado.gg</a><br>
+2. F12 &rarr; Application &rarr; Cookies &rarr; <code>eldorado.gg</code><br>
+3. Copy <code>__Host-EldoradoIdToken</code> and <code>__Host-XSRF-TOKEN</code><br>
+4. Paste above and click Connect
+</div>
+</div>
+</div>
+
+<div id="dashboard">
+<div class="topbar">
+<h2>Eldorado Dashboard</h2>
+<div class="topbar-r">
+<span class="badge-count" id="offerCount">0</span>
+<button class="btn-sm" onclick="loadOffers()">Refresh</button>
+<button class="btn-sm" onclick="doLogout()">Logout</button>
+</div>
+</div>
+
+<div class="main">
+<div class="stats">
+<div class="stat"><div class="lbl">Total</div><div class="val" id="sTotal">0</div></div>
+<div class="stat"><div class="lbl">Active</div><div class="val g" id="sActive">0</div></div>
+<div class="stat"><div class="lbl">Paused</div><div class="val o" id="sPaused">0</div></div>
+<div class="stat"><div class="lbl">Inactive</div><div class="val r" id="sOther">0</div></div>
+<div class="stat"><div class="lbl">Stock Value</div><div class="val" id="sValue">$0</div></div>
+</div>
+
+<div class="ctrls">
+<div class="search">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+<input type="text" id="searchInput" placeholder="Search..." oninput="filterOffers()">
+</div>
+<select class="sel" id="filterState" onchange="filterOffers()">
+<option value="">All States</option>
+<option value="Active">Active</option>
+<option value="Paused">Paused</option>
+<option value="Closed">Closed</option>
+<option value="Offline">Offline</option>
+</select>
+<select class="sel" id="sortSelect" onchange="sortOffers()">
+<option value="price-desc">Price: High to Low</option>
+<option value="price-asc">Price: Low to High</option>
+<option value="title-asc">Title: A to Z</option>
+<option value="title-desc">Title: Z to A</option>
+<option value="qty-desc">Qty: High to Low</option>
+</select>
+</div>
+
+<div class="bulk" id="bulkBar">
+<span class="lbl">Bulk</span>
+<input type="number" class="bulk-inp" id="bulkPrice" placeholder="0.00" step="0.01" min="0">
+<button class="btn-sm" onclick="bulkFill()">Preview</button>
+<button class="btn-sm active" onclick="bulkPush()">Push Prices</button>
+<button class="btn-sm" onclick="bulkPause()">Pause All</button>
+<button class="btn-sm" onclick="bulkResume()">Resume All</button>
+</div>
+
+<div class="tbl-wrap">
+<table>
+<thead><tr>
+<th onclick="toggleSort('title')">Item</th>
+<th onclick="toggleSort('state')">State</th>
+<th onclick="toggleSort('price')">Price</th>
+<th onclick="toggleSort('qty')">Qty</th>
+<th>Delivery</th>
+<th>Actions</th>
+</tr></thead>
+<tbody id="tbody">
+<tr><td colspan="6"><div class="loading"><div class="spinner"></div> Click Refresh</div></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<div class="modal-overlay" id="compModal">
+<div class="modal">
+<div class="modal-head">
+<h3 id="compTitle">Competitor Analysis</h3>
+<button class="modal-close" onclick="closeComp()">&times;</button>
+</div>
+<div class="modal-body" id="compBody"></div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let allOffers=[], filtered=[];
+let currentSort={key:'price',dir:'desc'};
+let compData=null;
+
+/* Auth */
+async function doLogin(){
+const token=document.getElementById('loginToken').value.trim();
+const xsrf=document.getElementById('loginXsrf').value.trim();
+const err=document.getElementById('loginError');
+const btn=document.getElementById('loginBtn');
+if(!token){err.textContent='Paste your __Host-EldoradoIdToken';return;}
+err.textContent='';btn.disabled=true;btn.textContent='Connecting...';
+try{
+await fetch('/api/auth/tokens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token,xsrfToken:xsrf})});
+const t=await fetch('/eldorado/v1/item-management/me/offers/me/search?pageSize=1');
+if(!t.ok)throw new Error('Token rejected ('+t.status+')');
+localStorage.setItem('e_tok',token);localStorage.setItem('e_xsrf',xsrf);
+showDash();
+}catch(e){err.textContent=e.message;}
+finally{btn.disabled=false;btn.textContent='Connect';}
+}
+function doLogout(){
+fetch('/api/auth/logout',{method:'POST'});
+localStorage.removeItem('e_tok');localStorage.removeItem('e_xsrf');
+document.getElementById('dashboard').style.display='none';
+document.getElementById('loginScreen').style.display='flex';
+}
+function showDash(){
+document.getElementById('loginScreen').style.display='none';
+document.getElementById('dashboard').style.display='block';
+loadOffers();
+}
+
+/* API */
+async function api(p){const r=await fetch('/eldorado/'+p);if(!r.ok)throw new Error('API '+r.status);return r.json();}
+async function apiPut(p,b){
+const r=await fetch('/eldorado/'+p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+if(!r.ok){const t=await r.text();throw new Error('API '+r.status);}
+return r.json();
+}
+async function apiPost(p,b){
+const r=await fetch('/eldorado/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+if(!r.ok)throw new Error('API '+r.status);
+return r.json().catch(()=>({}));
+}
+async function pubApi(params){
+const qs=new URLSearchParams(params).toString();
+const r=await fetch('/public/offers?'+qs);
+if(!r.ok)throw new Error('Public API '+r.status);
+return r.json();
+}
+
+/* Extract clean item name from title */
+function cleanTitle(title){
+const parts=title.split(/\s*[|\-\/·]\s*/).map(s=>s.trim()).filter(s=>s.length>0);
+if(parts.length>=2){
+const noise=/^(fast|cheap|cheapest|quick|instant|safe|secure|trusted|best|hot|sale|deal|delivery|auto|guaranteed|warranty|limited|offer|stock|ready|fastest|speed|rapid|mm2|roblox|fortnite|gta|valorant|csgo|cs2|rust|adopt me|murder mystery 2|murder mystery|items?)$/i;
+const clean=parts.filter(p=>!noise.test(p));
+if(clean.length>=1)return clean[0];
+}
+return title;
+}
+
+/* Load Offers */
+async function loadOffers(){
+const tbody=document.getElementById('tbody');
+tbody.innerHTML='<tr><td colspan="6"><div class="loading"><div class="spinner"></div> Loading...</div></td></tr>';
+try{
+allOffers=await loadAllItems();
+filtered=[...allOffers];sortOffers();updateStats();
+if(allOffers.length>0)document.getElementById('bulkBar').classList.add('show');
+document.getElementById('offerCount').textContent=allOffers.length;
+}catch(e){tbody.innerHTML=`<tr><td colspan="6"><div class="empty"><h3>Error</h3><p>${esc(e.message)}</p></div></td></tr>`;}
+}
+
+async function loadAllItems(){
+let a=[];
+for(let page=1;page<=20;page++){
+try{
+const d=await api(`v1/item-management/me/offers/me/search?pageSize=50&pageIndex=${page}&isAscending=false`);
+const r=d.results||[];
+r.forEach(o=>a.push(map(o)));
+if(r.length<50)break;
+}catch{break;}
+}
+return a;
+}
+
+function map(o){
+return{
+id:o.id,
+rawTitle:o.offerTitle||'',
+title:cleanTitle(o.offerTitle||o.gameCategoryTitle||'Untitled'),
+game:o.gameCategoryTitle||'',
+gameId:o.gameId,
+category:o.category||'',
+state:o.offerState||'',
+price:o.pricePerUnit?.amount||0,
+currency:o.pricePerUnit?.currency||'USD',
+quantity:o.quantity||0,
+delivery:o.guaranteedDeliveryTime||''
+};
+}
+
+function updateStats(){
+document.getElementById('sTotal').textContent=allOffers.length;
+document.getElementById('sActive').textContent=allOffers.filter(o=>o.state==='Active').length;
+document.getElementById('sPaused').textContent=allOffers.filter(o=>o.state==='Paused').length;
+document.getElementById('sOther').textContent=allOffers.filter(o=>o.state!=='Active'&&o.state!=='Paused').length;
+const v=allOffers.reduce((s,o)=>s+(o.price*o.quantity),0);
+document.getElementById('sValue').textContent='$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+/* Filter & Sort */
+function filterOffers(){
+const q=document.getElementById('searchInput').value.toLowerCase();
+const st=document.getElementById('filterState').value;
+filtered=allOffers.filter(o=>{
+if(q&&!o.title.toLowerCase().includes(q)&&!o.rawTitle.toLowerCase().includes(q))return false;
+if(st&&o.state!==st)return false;
+return true;
+});
+sortOffers();
+}
+function sortOffers(){
+const v=document.getElementById('sortSelect').value;
+const[k,d]=v.split('-');
+filtered.sort((a,b)=>{
+let va,vb;
+switch(k){
+case'price':va=a.price;vb=b.price;break;
+case'qty':va=a.quantity;vb=b.quantity;break;
+case'title':va=a.title.toLowerCase();vb=b.title.toLowerCase();break;
+default:va=a.price;vb=b.price;
+}
+if(typeof va==='string')return d==='asc'?va.localeCompare(vb):vb.localeCompare(va);
+return d==='asc'?va-vb:vb-va;
+});
+render();
+}
+function toggleSort(key){
+if(currentSort.key===key)currentSort.dir=currentSort.dir==='asc'?'desc':'asc';
+else{currentSort.key=key;currentSort.dir='desc';}
+document.getElementById('sortSelect').value=`${currentSort.key}-${currentSort.dir}`;
+sortOffers();
+}
+
+/* Render */
+function render(){
+const tbody=document.getElementById('tbody');
+if(!filtered.length){tbody.innerHTML='<tr><td colspan="6"><div class="empty"><h3>No offers found</h3></div></td></tr>';return;}
+tbody.innerHTML=filtered.map(o=>{
+const pauseBtn=o.state==='Active'
+?`<button class="btn-act btn-pause" onclick="togglePause('${o.id}','Paused',this)">Pause</button>`
+:`<button class="btn-act btn-resume" onclick="togglePause('${o.id}','Active',this)">Resume</button>`;
+return `
+<tr>
+<td><div class="of-title" title="${esc(o.rawTitle)}">${esc(o.title)}</div></td>
+<td><span class="badge b-${o.state.toLowerCase()}">${o.state}</span></td>
+<td><div class="price-w"><input type="number" class="price-inp" value="${o.price}" step="0.01" min="0" data-id="${o.id}" oninput="this.classList.add('dirty')"><span class="cur">${o.currency}</span></div></td>
+<td class="qty">${o.quantity.toLocaleString()}</td>
+<td class="del">${fmtD(o.delivery)}</td>
+<td>
+<button class="btn-act btn-save" data-id="${o.id}" onclick="savePrice(this)">Save</button>
+<button class="btn-act btn-comp" onclick="openComp('${o.id}','${esc(o.rawTitle)}','${esc(o.gameId)}','${esc(o.category)}',${o.price},'${esc(o.currency)}')">Comp</button>
+${pauseBtn}
+</td>
+</tr>`;
+}).join('');
+}
+
+function fmtD(d){
+const m={'Minute5':'5m','Minute20':'20m','Instant':'Now','Hour1':'1h','Hour2':'2h','Hour3':'3h','Hour5':'5h','Hour8':'8h','Hour12':'12h','Day1':'1d','Day2':'2d','Day3':'3d','Day7':'7d','Day14':'14d','Day28':'28d','Automated':'Auto'};
+return m[d]||d||'-';
+}
+
+/* Save Price */
+async function savePrice(btn){
+const id=btn.dataset.id;
+const inp=document.querySelector(`.price-inp[data-id="${id}"]`);
+const p=parseFloat(inp.value);
+if(isNaN(p)||p<=0){toast('Invalid price','error');return;}
+btn.disabled=true;btn.textContent='...';
+try{
+const o=allOffers.find(x=>x.id===id);
+await apiPut(`v1/item-management/me/offers/${id}/price`,{amount:p,currency:o?.currency||'USD'});
+if(o)o.price=p;
+inp.classList.remove('dirty');updateStats();
+btn.textContent='Done';btn.classList.add('done');
+setTimeout(()=>{btn.textContent='Save';btn.classList.remove('done');},1000);
+}catch(e){toast(e.message,'error');btn.textContent='Save';}
+btn.disabled=false;
+}
+
+/* Pause/Resume */
+async function togglePause(id,newState,btn){
+btn.disabled=true;
+try{
+if(newState==='Paused'){
+await apiPost(`v1/item-management/me/offers/${id}/pause`);
+}else{
+await apiPost(`v1/item-management/me/offers/${id}/resume`);
+}
+const o=allOffers.find(x=>x.id===id);
+if(o)o.state=newState;
+updateStats();render();
+toast(newState==='Paused'?'Paused':'Resumed','success');
+}catch(e){toast(e.message,'error');}
+}
+
+/* Bulk */
+function bulkFill(){
+const p=parseFloat(document.getElementById('bulkPrice').value);
+if(isNaN(p)||p<=0){toast('Enter a price','error');return;}
+document.querySelectorAll('.price-inp').forEach(i=>{i.value=p;i.classList.add('dirty');});
+toast('Filled '+filtered.length+' inputs','info');
+}
+async function bulkPush(){
+const p=parseFloat(document.getElementById('bulkPrice').value);
+if(isNaN(p)||p<=0){toast('Enter a price','error');return;}
+let ok=0,fail=0;
+for(const o of filtered){
+try{
+await apiPut(`v1/item-management/me/offers/${o.id}/price`,{amount:p,currency:o.currency||'USD'});
+o.price=p;ok++;
+}catch{fail++;}
+}
+updateStats();sortOffers();
+toast('Prices: '+ok+' updated, '+fail+' failed',fail?'error':'success');
+}
+async function bulkPause(){
+let ok=0,fail=0;
+for(const o of filtered){
+if(o.state!=='Active')continue;
+try{await apiPost(`v1/item-management/me/offers/${o.id}/pause`);o.state='Paused';ok++;}catch{fail++;}
+}
+updateStats();render();
+toast('Paused: '+ok+', failed: '+fail,fail?'error':'success');
+}
+async function bulkResume(){
+let ok=0,fail=0;
+for(const o of filtered){
+if(o.state!=='Paused')continue;
+try{await apiPost(`v1/item-management/me/offers/${o.id}/resume`);o.state='Active';ok++;}catch{fail++;}
+}
+updateStats();render();
+toast('Resumed: '+ok+', failed: '+fail,fail?'error':'success');
+}
+
+/* Competitor Analysis */
+async function openComp(offerId, title, gameId, category, myPrice, currency){
+const modal=document.getElementById('compModal');
+const body=document.getElementById('compBody');
+const head=document.getElementById('compTitle');
+
+const itemName=cleanTitle(title);
+head.textContent='Competitors: '+itemName;
+
+modal.classList.add('show');
+body.innerHTML='<div class="comp-loading"><div class="spinner"></div> Searching...</div>';
+
+const keywords=itemName.toLowerCase().split(/\s+/).filter(w=>w.length>2);
+
+try{
+let allResults=[];
+const maxPages=10;
+
+for(let page=1;page<=maxPages;page++){
+const data=await pubApi({searchQuery:itemName,gameId,category,pageSize:'50',pageIndex:String(page),offerSortingCriterion:'Price',isAscending:'true'});
+const results=data.results||[];
+if(!results.length)break;
+const filt=results.filter(r=>{const t=(r.offer?.offerTitle||'').toLowerCase();return keywords.every(k=>t.includes(k));});
+allResults.push(...filt);
+if(results.length<50)break;
+}
+
+const seen=new Set();
+allResults=allResults.filter(r=>{const id=r.offer?.id;if(!id||seen.has(id))return false;seen.add(id);return true;});
+
+allResults.forEach(r=>{const o=r.offer||{};r._usd=o.pricePerUnitInUSD?.amount||o.pricePerUnit?.amount||0;r._orig=o.pricePerUnit?.amount||0;r._cur=o.pricePerUnit?.currency||'USD';});
+allResults.sort((a,b)=>a._usd-b._usd);
+
+if(!allResults.length){
+body.innerHTML=`<div class="info">No competitors found for "<b>${esc(itemName)}</b>"</div>`;
+return;
+}
+
+const cheapestUSD=allResults[0]?._usd||0;
+const mostExpUSD=allResults[allResults.length-1]?._usd||0;
+let myRank=allResults.findIndex(r=>r.offer?.id===offerId);
+myRank=myRank===-1?'N/A':myRank+1;
+
+// Store for undercut
+compData={offerId,myPrice,currency,cheapestUSD,allResults};
+
+let html=`<div class="info">
+<b>You:</b> $${myPrice.toFixed(2)} &nbsp;|&nbsp;
+<b>Item:</b> "${esc(itemName)}" &nbsp;|&nbsp;
+<b>Matches:</b> ${allResults.length}<br>
+<b>Cheapest:</b> <span style="color:var(--green)">$${cheapestUSD.toFixed(2)}</span> &nbsp;|&nbsp;
+<b>Highest:</b> <span style="color:var(--red)">$${mostExpUSD.toFixed(2)}</span> &nbsp;|&nbsp;
+<b>Your rank:</b> <span style="color:var(--text);font-weight:700">#${myRank}</span>
+</div>`;
+
+// Undercut button - only show if not already cheapest
+if(cheapestUSD<myPrice-0.01){
+const undercutPrice=Math.max(0,(cheapestUSD-0.01)).toFixed(2);
+html+=`<div class="undercut-bar">
+<span class="lbl">Undercut cheapest by $0.01</span>
+<button class="btn-undercut" onclick="applyUndercut()">Set $${undercutPrice}</button>
+</div>`;
+}
+
+html+='<div class="comp-list">';
+
+allResults.forEach((r,i)=>{
+const o=r.offer||{};
+const seller=r.user||{};
+const priceUSD=r._usd;
+const isMine=o.id===offerId;
+const diff=priceUSD-myPrice;
+
+let priceClass='same';
+if(priceUSD<myPrice-0.01)priceClass='cheaper';
+else if(priceUSD>myPrice+0.01)priceClass='expensive';
+
+let diffStr='';
+if(!isMine){
+if(diff<-0.01)diffStr=`<span style="color:var(--green)">-$${Math.abs(diff).toFixed(2)}</span>`;
+else if(diff>0.01)diffStr=`<span style="color:var(--red)">+$${diff.toFixed(2)}</span>`;
+else diffStr=`<span style="color:var(--text2)">same</span>`;
+}
+
+let priceDisplay=`$${priceUSD.toFixed(2)}`;
+if(r._cur!=='USD'&&r._orig>0){
+priceDisplay=`$${priceUSD.toFixed(2)} <span style="font-size:8px;color:var(--text3)">(${r._orig.toFixed(0)} ${r._cur})</span>`;
+}
+
+html+=`<div class="comp-item${isMine?' mine':''}">
+<div class="comp-rank">#${i+1}</div>
+<div class="comp-info">
+<div class="comp-title">${esc(cleanTitle(o.offerTitle||''))}<span class="comp-label">YOU</span></div>
+<div class="comp-seller">${esc(seller.username||'?')} &middot; ${fmtD(o.guaranteedDeliveryTime)} ${isMine?'':'&middot; '+diffStr}</div>
+</div>
+<div class="comp-qty">x${(o.quantity||0).toLocaleString()}</div>
+<div class="comp-price ${priceClass}">${priceDisplay}</div>
+</div>`;
+});
+
+html+='</div>';
+body.innerHTML=html;
+
+}catch(e){
+body.innerHTML=`<div class="empty"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
+}
+}
+
+async function applyUndercut(){
+if(!compData)return;
+const {offerId,myPrice,currency,cheapestUSD}=compData;
+if(cheapestUSD>=myPrice){toast('Already cheapest','info');return;}
+const newPrice=Math.max(0,cheapestUSD-0.01);
+try{
+await apiPut(`v1/item-management/me/offers/${offerId}/price`,{amount:newPrice,currency:currency});
+const o=allOffers.find(x=>x.id===offerId);
+if(o)o.price=newPrice;
+updateStats();render();
+toast(`Price set to $${newPrice.toFixed(2)}`,'success');
+closeComp();
+}catch(e){toast(e.message,'error');}
+}
+
+function closeComp(){document.getElementById('compModal').classList.remove('show');compData=null;}
+document.getElementById('compModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeComp();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeComp();});
+
+/* Toast */
+function toast(m,t){const el=document.getElementById('toast');el.textContent=m;el.className=`toast ${t} show`;setTimeout(()=>el.classList.remove('show'),2500);}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+/* Auto-login */
+(async()=>{
+const t=localStorage.getItem('e_tok');const x=localStorage.getItem('e_xsrf');
+if(t){
+document.getElementById('loginToken').value=t;
+if(x)document.getElementById('loginXsrf').value=x;
+await fetch('/api/auth/tokens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:t,xsrfToken:x||''})});
+try{const r=await fetch('/eldorado/v1/item-management/me/offers/me/search?pageSize=1');if(r.ok)showDash();}catch{}
+}
+})();
+</script>
+</body>
+</html>
